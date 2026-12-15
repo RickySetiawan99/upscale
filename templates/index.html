@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NyobaAI — Bulk Adobe Stock Image Upscaler (Max 20 Files)</title>
+  <title>Stock Studio — AI Upscaler, Video Optimizer, Quality & Similarity Gate</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -14,1184 +14,807 @@
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-          },
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
           colors: {
-            brand: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              400: '#60a5fa',
-              500: '#3b82f6',
-              600: '#2563eb',
-              700: '#1d4ed8',
-            },
-            dark: {
-              900: '#0b0f19',
-              850: '#111827',
-              800: '#1f2937',
-              700: '#374151',
-            }
+            brand: { 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb' },
+            dark: { 950: '#070a12', 900: '#0b0f19', 850: '#111827', 800: '#1f2937' }
           }
         }
       }
     }
   </script>
   <style>
-    body {
-      background-color: #0b0f19;
-      color: #f3f4f6;
-    }
+    body { background-color: #0b0f19; color: #f3f4f6; }
     .glow-card {
-      background: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.08), transparent 70%), #111827;
+      background: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.08), transparent 65%), #111827;
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
-    .glow-card:hover {
-      border-color: rgba(59, 130, 246, 0.3);
+    .checker-bg {
+      background-image: linear-gradient(45deg, #1f2937 25%, transparent 25%),
+        linear-gradient(-45deg, #1f2937 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1f2937 75%),
+        linear-gradient(-45deg, transparent 75%, #1f2937 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-brand-500 selection:text-white">
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
 
-  <!-- Navbar -->
-  <header class="border-b border-white/5 bg-dark-900/80 backdrop-blur sticky top-0 z-50">
-    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+  <!-- Header -->
+  <header class="border-b border-white/10 bg-dark-900/90 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-brand-500/20">
           <i class="ti ti-sparkles text-white text-xl"></i>
         </div>
         <div>
-          <span class="font-bold text-lg tracking-tight text-white flex items-center gap-1.5">
-            NyobaAI <span class="text-xs px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20 font-medium">Bulk Pro</span>
-          </span>
+          <div class="font-bold text-base text-white flex items-center gap-2">
+            Stock Studio
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-400 border border-brand-500/25">upscayl-bin + Video</span>
+          </div>
+          <p class="text-[11px] text-gray-400">Adobe Stock &amp; Vecteezy Compliance Pipeline (Zero API Key Ready)</p>
         </div>
       </div>
-      <div class="flex items-center gap-2 text-xs">
-        <button type="button" id="toggleHistoryBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-dark-800 hover:bg-dark-750 text-gray-200 border border-white/10 hover:border-brand-500/40 text-xs font-medium transition cursor-pointer">
-          <i class="ti ti-history text-sm text-brand-400"></i>
-          <span>Riwayat (<span id="historyCountBadge">0</span>)</span>
-        </button>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          Max 20 Files Bulk Mode
-        </span>
+
+      <div id="capBadges" class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-full bg-dark-800 text-gray-400 border border-white/10">Loading capabilities...</span>
       </div>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-4xl mx-auto px-4 py-8 w-full">
-    <div class="text-center mb-8">
-      <h1 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight mb-3">
-        Bulk Upscaler & Vectorizer untuk <span class="bg-gradient-to-r from-brand-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent">Adobe Stock & Vecteezy</span>
-      </h1>
-      <p class="text-sm md:text-base text-gray-400 max-w-2xl mx-auto">
-        Unggah hingga 20 foto sekaligus. Dapatkan gambar 300 DPI, file vektor EPS PostScript asli, serta metadata CSV siap submit sekali unduh!
-      </p>
+  <main class="flex-1 max-w-7xl mx-auto px-4 py-7 w-full space-y-6">
 
-      <!-- Feature Badges -->
-      <div class="flex flex-wrap justify-center gap-2 mt-4 text-xs text-gray-300">
-        <span class="px-2.5 py-1 rounded-lg bg-dark-800 border border-white/5 flex items-center gap-1">
-          <i class="ti ti-vector text-indigo-400"></i> Auto EPS Vectorizer (Kurva Asli)
-        </span>
-        <span class="px-2.5 py-1 rounded-lg bg-dark-800 border border-white/5 flex items-center gap-1">
-          <i class="ti ti-cut text-emerald-400"></i> Studio Edge Anti-Aliasing
-        </span>
-        <span class="px-2.5 py-1 rounded-lg bg-dark-800 border border-white/5 flex items-center gap-1">
-          <i class="ti ti-file-spreadsheet text-red-400"></i> Metadata CSV (Adobe & Vecteezy)
-        </span>
-        <span class="px-2.5 py-1 rounded-lg bg-dark-800 border border-white/5 flex items-center gap-1">
-          <i class="ti ti-files text-brand-400"></i> Max 20 Files Bulk
-        </span>
-        <span class="px-2.5 py-1 rounded-lg bg-dark-800 border border-white/5 flex items-center gap-1">
-          <i class="ti ti-file-zip text-emerald-400"></i> Auto-Pairing ZIP
-        </span>
-        <span class="px-2.5 py-1 rounded-lg bg-dark-800 border border-white/5 flex items-center gap-1">
-          <i class="ti ti-shield-check text-amber-400"></i> Auto-Purge 1 Jam (Persisten)
-        </span>
-      </div>
-    </div>
+    <!-- Upload & Configuration Card -->
+    <section class="glow-card rounded-2xl p-6 shadow-2xl">
+      <div id="dropzone" class="border-2 border-dashed border-gray-700 hover:border-brand-500 rounded-2xl p-6 text-center transition bg-dark-850/60">
+        <input type="file" id="fileInput" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,.mp4,.mov" class="hidden">
 
-    <!-- History Section (Active Batches within 1 Hour) -->
-    <div id="historySection" class="hidden mb-6 glow-card rounded-2xl p-5 border border-white/10 bg-dark-850/90 shadow-xl transition-all">
-      <div class="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-brand-500/15 border border-brand-500/30 flex items-center justify-center">
-            <i class="ti ti-history text-brand-400 text-base"></i>
-          </div>
-          <div>
-            <h3 class="font-bold text-sm text-white flex items-center gap-2">
-              Riwayat Batch Aktif
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">Tersimpan 1 Jam</span>
-            </h3>
-            <p class="text-[11px] text-gray-400">Hasil batch tetap tersimpan di server selama 1 jam sejak selesai generate (tidak hilang saat refresh).</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button type="button" id="refreshHistoryBtn" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition text-xs flex items-center gap-1" title="Segarkan Riwayat">
-            <i class="ti ti-refresh"></i> Refresh
-          </button>
-          <button type="button" id="closeHistoryBtn" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition text-xs" title="Tutup Panel">
-            <i class="ti ti-x"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- History List Container -->
-      <div id="historyListContainer" class="space-y-2.5 max-h-[320px] overflow-y-auto pr-1">
-        <!-- Populated via JS -->
-      </div>
-    </div>
-
-    <!-- Main Card -->
-    <div class="glow-card rounded-2xl p-6 md:p-8 shadow-2xl transition duration-300">
-      
-      <!-- Upload Zone -->
-      <div id="dropzone" class="relative border-2 border-dashed border-gray-700 hover:border-brand-500 rounded-2xl p-6 md:p-8 text-center transition-all bg-dark-850/50 hover:bg-brand-500/5 group">
-        <input type="file" id="fileInput" multiple accept="image/jpeg,image/png,image/webp" class="hidden">
-        
-        <!-- Empty Prompt -->
-        <div id="emptyPrompt" class="flex flex-col items-center justify-center cursor-pointer py-4">
-          <div class="w-16 h-16 rounded-full bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mb-3 group-hover:scale-110 transition duration-200">
+        <div id="emptyPrompt" class="cursor-pointer py-5 flex flex-col items-center">
+          <div class="w-14 h-14 rounded-full bg-brand-500/10 border border-brand-500/25 flex items-center justify-center mb-3">
             <i class="ti ti-cloud-upload text-3xl text-brand-400"></i>
           </div>
-          <p class="font-semibold text-white text-base mb-1">Tarik & Lepas hingga 20 gambar ke sini, atau klik untuk memilih</p>
-          <p class="text-xs text-gray-400">Mendukung JPG, PNG, WEBP • Maks 20 file • Maks 50 MB / file • Maks 500 MB total</p>
+          <p class="font-semibold text-white text-base">Tarik &amp; lepas JPG, PNG (transparan), WEBP, MP4, atau MOV di sini</p>
+          <p class="text-xs text-gray-400 mt-1">Maks 30 file / batch • Gambar ≤ 50 MB • Video ≤ 500 MB • Otomatis sRGB, Alpha Cleaner, Quality Gate &amp; Similarity Check</p>
         </div>
 
-        <!-- Preview Container with Visual Image Cards Grid -->
-        <div id="previewContainer" class="hidden flex flex-col items-center w-full">
-          <!-- Top bar with stats & actions -->
-          <div class="w-full flex flex-col sm:flex-row items-center justify-between gap-3 mb-4 pb-3 border-b border-white/10">
-            <div class="flex items-center gap-2.5 flex-wrap">
-              <span id="fileCountBadge" class="px-3 py-1 rounded-full bg-brand-500/20 text-brand-400 text-xs font-bold font-mono"></span>
-              <span id="totalSizeText" class="text-xs text-gray-400"></span>
+        <div id="fileQueuePanel" class="hidden text-left">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10">
+            <div class="flex items-center gap-2">
+              <span id="queueCountBadge" class="px-3 py-1 rounded-full bg-brand-500/20 text-brand-400 text-xs font-bold font-mono"></span>
+              <span id="queueSizeText" class="text-xs text-gray-400"></span>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" id="addMoreFilesBtn" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-gray-200 hover:text-white text-xs font-medium flex items-center gap-1.5 transition">
-                <i class="ti ti-plus"></i> Tambah Gambar
+              <button type="button" id="addMoreBtn" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-white flex items-center gap-1">
+                <i class="ti ti-plus"></i> Tambah File
               </button>
-              <button type="button" id="removeFileBtn" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 text-xs font-medium flex items-center gap-1.5 transition">
+              <button type="button" id="clearFilesBtn" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-xs font-medium text-rose-300 flex items-center gap-1">
                 <i class="ti ti-trash"></i> Hapus Semua
               </button>
             </div>
           </div>
-
-          <!-- Alert jika ukuran melebihi batas -->
-          <div id="sizeWarningBox" class="hidden w-full mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2.5 text-left">
-            <i class="ti ti-alert-triangle text-base text-rose-400 shrink-0 mt-0.5"></i>
-            <div class="flex-1 leading-relaxed" id="sizeWarningMsg"></div>
-          </div>
-          
-          <!-- Visual Image Cards Grid -->
-          <div id="selectedCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 w-full max-h-[440px] overflow-y-auto p-1">
-            <!-- Populated via JS with image cards and individual cancel buttons -->
-          </div>
+          <div id="preflightAlert" class="hidden mb-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs"></div>
+          <div id="selectedGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3 max-h-72 overflow-y-auto p-1"></div>
         </div>
       </div>
 
-      <!-- Format Auto-Detection & Dynamic Toggle Panel -->
-      <div id="formatDetectionCard" class="hidden mt-6 p-4 rounded-xl bg-dark-850/80 border border-white/10 transition-all">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span id="detectedFormatBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5">
-              <!-- Populated by JS -->
-            </span>
-            <span id="detectedFormatTitle" class="text-xs text-gray-300 font-medium">
-              <!-- Populated by JS -->
-            </span>
-          </div>
-          <span class="text-[11px] text-gray-400 font-normal">Pilih format output di bawah:</span>
-        </div>
-
-        <!-- Dynamic Action Buttons -->
-        <div id="formatToggleContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-
-      <!-- Controls Panel -->
-      <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-white/5">
-        
-        <!-- Scale Multiplier -->
+      <!-- Pipeline Controls -->
+      <div class="mt-6 grid grid-cols-1 md:grid-cols-4 gap-4 pt-5 border-t border-white/10">
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
-            <i class="ti ti-zoom-in text-brand-400 mr-1"></i> Skala (Scale)
-          </label>
-          <select id="scaleSelect" class="w-full bg-dark-800 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500 transition">
-            <option value="2.0" selected>2x Super-Resolution</option>
-            <option value="3.0">3x Super-Resolution</option>
-            <option value="4.0">4x Ultra HD</option>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Image Engine Policy</label>
+          <select id="engineMode" class="w-full bg-dark-800 border border-white/10 rounded-xl px-3 py-2 text-sm text-white">
+            <option value="smart_ai" selected>Smart AI (Upscale hanya &lt;4MP)</option>
+            <option value="force_ai">Force AI Upscale (Semua Gambar)</option>
+            <option value="optimize_only">Optimize Only (sRGB &amp; Alpha saja)</option>
+            <option value="classic">Classic Lanczos</option>
           </select>
         </div>
 
-        <!-- Edge Smoothing / Anti-Aliasing -->
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-2">
-            <i class="ti ti-cut text-emerald-400 mr-1"></i> Kehalusan Pinggiran
-          </label>
-          <select id="edgeSmoothSelect" class="w-full bg-dark-800 border border-emerald-500/30 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 transition">
-            <option value="none">Mati (Tajam Alami)</option>
-            <option value="low">Subtle (Halus Ringan)</option>
-            <option value="medium" selected>Studio Cutout (Rata & Anti-Gerigi)</option>
-            <option value="strong">Ultra Smooth (Bebas Potongan Kasar)</option>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Model AI (NCNN Metal)</label>
+          <select id="ncnnModel" class="w-full bg-dark-800 border border-white/10 rounded-xl px-3 py-2 text-sm text-white">
+            <option value="upscayl-standard-4x" selected>upscayl-standard-4x (Photo)</option>
+            <option value="ultrasharp-4x">ultrasharp-4x (Cutout/Sharp)</option>
+            <option value="remacri-4x">remacri-4x (Natural Texture)</option>
+            <option value="digital-art-4x">digital-art-4x (Illustration)</option>
           </select>
         </div>
 
-        <!-- Denoise Level -->
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
-            <i class="ti ti-wand text-brand-400 mr-1"></i> Chroma Denoise
-          </label>
-          <select id="denoiseSelect" class="w-full bg-dark-800 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500 transition">
-            <option value="none">Tanpa Denoise</option>
-            <option value="low">Low (Noise Ringan)</option>
-            <option value="medium" selected>Medium (Standar Adobe)</option>
-            <option value="strong">Strong (Low-Light Noise)</option>
-          </select>
-        </div>
-
-        <!-- Sharpen Level -->
-        <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
-            <i class="ti ti-focus-2 text-indigo-400 mr-1"></i> Detail Sharpening
-          </label>
-          <select id="sharpenSelect" class="w-full bg-dark-800 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500 transition">
-            <option value="none">Tanpa Penajaman</option>
-            <option value="low">Subtle (Halus)</option>
-            <option value="medium" selected>Adaptive Crisp (Anti-Halo)</option>
-            <option value="strong">Maximum Detail</option>
-          </select>
-        </div>
-
-      </div>
-
-      <!-- Metadata Auto-Generation Option -->
-      <div class="mt-4 p-3.5 rounded-xl bg-dark-850/80 border border-white/5 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <input type="checkbox" id="generateMetadataCheckbox" checked class="w-4 h-4 rounded bg-dark-800 border-white/20 text-brand-600 focus:ring-brand-500 cursor-pointer">
-          <label for="generateMetadataCheckbox" class="text-xs text-gray-200 cursor-pointer select-none">
-            <span class="font-bold text-white flex items-center gap-1.5">
-              <i class="ti ti-tags text-brand-400"></i> Generate Metadata Otomatis (Adobe Stock & Vecteezy CSV)
-            </span>
-            <span class="text-gray-400 block text-[11px] mt-0.5">
-              Otomatis buat file CSV berisi Judul, 35+ Keyword komersial, & Kategori resmi siap bulk upload.
-              <a href="/download-template/adobe" class="text-red-400 hover:text-red-300 underline ml-1 inline-flex items-center gap-0.5" title="Download template resmi Adobe Stock">
-                <i class="ti ti-download text-xs"></i> Template Adobe (.csv)
-              </a>
-              <span class="text-gray-600">•</span>
-              <a href="/download-template/vecteezy" class="text-amber-400 hover:text-amber-300 underline inline-flex items-center gap-0.5" title="Download template resmi Vecteezy">
-                <i class="ti ti-download text-xs"></i> Template Vecteezy (.csv)
-              </a>
-            </span>
-          </label>
-        </div>
-        <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium whitespace-nowrap hidden sm:inline-block">
-          Included in ZIP
-        </span>
-      </div>
-
-      <!-- Vector EPS Generator Option -->
-      <div class="mt-3 p-3.5 rounded-xl bg-dark-850/80 border border-white/5 transition-all">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <input type="checkbox" id="generateVectorCheckbox" class="w-4 h-4 rounded bg-dark-800 border-white/20 text-indigo-500 focus:ring-indigo-500 cursor-pointer">
-            <label for="generateVectorCheckbox" class="text-xs text-gray-200 cursor-pointer select-none">
-              <span class="font-bold text-white flex items-center gap-1.5">
-                <i class="ti ti-vector text-indigo-400"></i> Generate EPS Vector (Adobe Stock & Vecteezy Ready)
-              </span>
-              <span class="text-gray-400 block text-[11px] mt-0.5">
-                Konversi gambar ke kurva Bezier vektor asli (.EPS) yang otomatis dipasangkan dengan file JPG preview.
-              </span>
-            </label>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Target Format &amp; Max MP</label>
+          <div class="flex gap-2">
+            <select id="outputFormat" class="flex-1 bg-dark-800 border border-white/10 rounded-xl px-2.5 py-2 text-sm text-white">
+              <option value="auto" selected>Auto (PNG α / JPG)</option>
+              <option value="jpg">Force JPG</option>
+              <option value="png">Force PNG</option>
+            </select>
+            <select id="maxMp" class="w-24 bg-dark-800 border border-white/10 rounded-xl px-2 py-2 text-sm text-white">
+              <option value="16">≤16 MP</option>
+              <option value="24" selected>≤24 MP</option>
+              <option value="36">≤36 MP</option>
+            </select>
           </div>
-          <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-medium whitespace-nowrap hidden sm:inline-block">
-            Auto-Paired in ZIP
-          </span>
         </div>
 
-        <!-- Vector Preset Options (Collapsible when checkbox checked) -->
-        <div id="vectorPresetContainer" class="hidden mt-3 pt-3 border-t border-white/5">
-          <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
-            <i class="ti ti-palette text-indigo-400 mr-1"></i> Tipe / Gaya Tracing Vektor:
-          </label>
-          <select id="vectorPresetSelect" class="w-full bg-dark-800 border border-indigo-500/30 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 transition">
-            <option value="logo_icon" selected>Logo & Flat Icon (Garis tegas, anchor point sedikit, file EPS ringan)</option>
-            <option value="sticker_silhouette">Sticker & Silhouette (Kontur tebal, siluet rata, anti-gerigi)</option>
-            <option value="illustration">Detailed Illustration (Detail bertingkat, shading kurva halus)</option>
-            <option value="complex">Complex Graphic / Scenery (Spektrum warna kaya multi-layer)</option>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Metadata Provider (No API Key OK)</label>
+          <select id="metadataProvider" class="w-full bg-dark-800 border border-white/10 rounded-xl px-3 py-2 text-sm text-white">
+            <option value="auto" selected>Auto (Ollama Vision → Offline Local)</option>
+            <option value="offline">Offline Local Analyzer (Instan)</option>
+            <option value="ollama">Local Ollama Vision</option>
+            <option value="openai_compat">OpenAI-Compat (.env)</option>
+            <option value="gemini">Gemini API (.env)</option>
           </select>
         </div>
       </div>
 
-      <!-- Submit Action -->
-      <div class="mt-6">
-        <button id="processBtn" disabled class="w-full py-3.5 px-6 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-lg transition-all bg-brand-600 hover:bg-brand-500 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow-brand-500/25">
-          <i class="ti ti-player-play-filled"></i>
-          <span id="btnText">Pilih Gambar untuk Memulai</span>
+      <!-- Secondary Toggles -->
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-dark-850/80 border border-white/10 cursor-pointer">
+          <input type="checkbox" id="cleanAlpha" checked class="rounded text-brand-500">
+          <span><strong class="text-white block">Safe PNG Alpha Cleaner</strong><span class="text-gray-400">Kunci solid interior ≥50% &amp; hapus debu α</span></span>
+        </label>
+
+        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-dark-850/80 border border-white/10 cursor-pointer">
+          <input type="checkbox" id="stripAudio" checked class="rounded text-brand-500">
+          <span><strong class="text-white block">Video 20Mbps CBR bt709</strong><span class="text-gray-400">Strip audio &amp; paksa CFR standar</span></span>
+        </label>
+
+        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-dark-850/80 border border-white/10 cursor-pointer">
+          <input type="checkbox" id="generateEps" class="rounded text-brand-500">
+          <span><strong class="text-white block">Ekspor Vector EPS</strong><span class="text-gray-400">Opsional vtracer + preset logo/ilustrasi</span></span>
+        </label>
+
+        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-dark-850/80 border border-white/10 cursor-pointer">
+          <input type="checkbox" id="includeVecteezy" checked class="rounded text-brand-500">
+          <span><strong class="text-white block">Sertakan CSV Vecteezy</strong><span class="text-gray-400">Selain Adobe Stock CSV resmi</span></span>
+        </label>
+      </div>
+
+      <!-- Extra video & template row -->
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/10">
+        <div class="flex flex-wrap items-center gap-3 text-xs text-gray-400">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="upscaleSub1080p" class="rounded text-brand-500">
+            <span>AI upscale video &lt;1080p (lambat per-frame)</span>
+          </label>
+          <span class="text-gray-600">|</span>
+          <a href="/download-template/adobe" class="text-red-400 hover:underline"><i class="ti ti-download"></i> Template Adobe CSV</a>
+          <a href="/download-template/vecteezy" class="text-amber-400 hover:underline"><i class="ti ti-download"></i> Template Vecteezy CSV</a>
+          <button type="button" id="openArchiveImportBtn" class="text-emerald-400 hover:underline flex items-center gap-1">
+            <i class="ti ti-database-import"></i> Import Folder Riwayat Upload
+          </button>
+        </div>
+
+        <button type="button" id="startProcessBtn" disabled class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-sm text-white shadow-lg shadow-brand-600/20 flex items-center gap-2 transition">
+          <i class="ti ti-player-play"></i> Proses Batch Sekarang
         </button>
       </div>
+    </section>
 
-      <!-- Loading State -->
-      <div id="loadingState" class="hidden mt-6 text-center py-6">
-        <div class="inline-block animate-spin rounded-full h-9 w-9 border-t-2 border-b-2 border-brand-400 mb-3"></div>
-        <p class="text-sm font-semibold text-white" id="loadingStatusText">Sedang memproses batch gambar secara sekuensial...</p>
-        <p class="text-xs text-gray-400 mt-1">Mengaplikasikan 300 DPI, sRGB 4:4:4, anti-halo sharpening, & metadata CSV</p>
+    <!-- Live Async Progress -->
+    <section id="progressSection" class="hidden glow-card rounded-2xl p-5">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2 text-sm font-semibold text-white">
+          <i class="ti ti-loader-2 animate-spin text-brand-400"></i>
+          <span id="progressMessage">Memulai pemrosesan...</span>
+        </div>
+        <span id="progressPercent" class="text-xs font-mono text-brand-400">0%</span>
+      </div>
+      <div class="w-full h-2.5 bg-dark-800 rounded-full overflow-hidden">
+        <div id="progressBar" class="h-full bg-gradient-to-r from-brand-500 to-indigo-500 transition-all duration-300" style="width: 5%"></div>
+      </div>
+    </section>
+
+    <!-- Review & Export Workspace -->
+    <section id="reviewSection" class="hidden space-y-5">
+
+      <!-- Summary + Export Bar -->
+      <div class="glow-card rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <div class="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-300">
+            Approved: <strong id="statApproved" class="text-white ml-1">0</strong>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300">
+            Quality Warn/Fail: <strong id="statQualityIssues" class="text-white ml-1">0</strong>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-purple-500/10 border border-purple-500/25 text-purple-300">
+            Similarity Clusters: <strong id="statClusters" class="text-white ml-1">0</strong>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300">
+            Archive Duplicates: <strong id="statArchiveDupes" class="text-white ml-1">0</strong>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="copyPromptBtn" class="px-3 py-2 rounded-xl bg-dark-800 hover:bg-dark-850 border border-white/15 text-xs text-gray-200 flex items-center gap-1.5">
+            <i class="ti ti-copy"></i> Copy Prompt AI
+          </button>
+          <button type="button" id="pasteJsonBtn" class="px-3 py-2 rounded-xl bg-dark-800 hover:bg-dark-850 border border-white/15 text-xs text-gray-200 flex items-center gap-1.5">
+            <i class="ti ti-braces"></i> Paste JSON Metadata
+          </button>
+          <a id="dlAdobeCsvBtn" href="#" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs font-medium text-red-300 flex items-center gap-1.5">
+            <i class="ti ti-file-spreadsheet"></i> Adobe CSV
+          </a>
+          <a id="dlVecteezyCsvBtn" href="#" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-medium text-amber-300 flex items-center gap-1.5">
+            <i class="ti ti-file-spreadsheet"></i> Vecteezy CSV
+          </a>
+          <a id="dlZipBtn" href="#" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-xs font-semibold text-white flex items-center gap-1.5">
+            <i class="ti ti-file-zip"></i> Download Approved ZIP
+          </a>
+          <button type="button" id="markUploadedBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white flex items-center gap-1.5">
+            <i class="ti ti-check"></i> Tandai Sudah Upload (Simpan ke Archive)
+          </button>
+        </div>
       </div>
 
-      <!-- Results Box -->
-      <div id="resultBox" class="hidden mt-8 pt-6 border-t border-white/10">
+      <!-- Similarity Clusters Banner -->
+      <div id="clustersContainer" class="hidden space-y-2"></div>
 
-        <!-- Batch Status & Expiry Bar -->
-        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 mb-5 rounded-xl bg-dark-850/80 border border-white/10 text-xs">
-          <div class="flex items-center gap-2 text-gray-300">
-            <i class="ti ti-history text-brand-400 text-sm"></i>
-            <span>Menampilkan Batch: <strong id="currentBatchIdText" class="font-mono text-white text-xs"></strong></span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span id="batchExpiryBadge" class="px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono text-[11px] flex items-center gap-1.5">
-              <i class="ti ti-clock text-xs"></i> <span id="batchExpiryCountdown">Tersimpan 1 Jam</span>
-            </span>
-          </div>
-        </div>
-        
-        <!-- Big ZIP Download Button -->
-        <div class="rounded-xl bg-gradient-to-r from-emerald-500/10 via-brand-500/10 to-indigo-500/10 border border-emerald-500/30 p-6 mb-6 text-center">
-          <div class="flex items-center justify-center gap-2 mb-2">
-            <i class="ti ti-circle-check-filled text-emerald-400 text-2xl"></i>
-            <h3 class="text-lg font-bold text-white">Batch Berhasil Diproses! (<span id="countProcessed">0</span> File)</h3>
-          </div>
-          <p class="text-xs text-gray-300 mb-4">
-            Semua file sudah berstandar Adobe Stock & Vecteezy (300 DPI, sRGB, nama file asli terjaga) dan siap di-submit.
-          </p>
+      <!-- Metadata Overlap Alerts -->
+      <div id="overlapAlertBox" class="hidden p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200"></div>
 
-          <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <a id="downloadZipBtn" href="#" class="inline-flex w-full sm:w-auto items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-xl shadow-emerald-500/25 transition transform hover:-translate-y-0.5">
-              <i class="ti ti-file-zip text-xl"></i>
-              <span>Download Paket Lengkap (.ZIP)</span>
-              <span id="zipSizeBadge" class="text-xs font-normal bg-emerald-700/60 px-2 py-0.5 rounded-full ml-1"></span>
-            </a>
-          </div>
-
-          <!-- Metadata CSV Standalone Download Row -->
-          <div id="metadataDownloadBox" class="hidden mt-4 pt-4 border-t border-emerald-500/20 flex flex-wrap items-center justify-center gap-2.5">
-            <span class="text-xs text-gray-300 flex items-center gap-1 font-semibold mr-1">
-              <i class="ti ti-file-spreadsheet text-emerald-400 text-sm"></i> Download CSV:
-            </span>
-            <a id="downloadAdobeCsvBtn" href="#" class="inline-flex items-center gap-1.5 py-2 px-3 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 hover:text-white border border-red-500/30 text-xs font-semibold transition">
-              <i class="ti ti-brand-adobe text-sm"></i> Adobe Stock CSV
-            </a>
-            <a id="downloadVecteezyCsvBtn" href="#" class="inline-flex items-center gap-1.5 py-2 px-3 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 hover:text-white border border-amber-500/30 text-xs font-semibold transition">
-              <i class="ti ti-vector-triangle text-sm"></i> Vecteezy CSV
-            </a>
-            <a href="/download-template/adobe" class="inline-flex items-center gap-1.5 py-2 px-3 rounded-lg bg-dark-800/90 hover:bg-dark-700 text-gray-300 hover:text-white border border-white/10 text-xs font-medium transition" title="Download Contoh File Template CSV Asli dari Adobe Stock">
-              <i class="ti ti-file-download text-sm text-red-400"></i> Sample Adobe (.csv)
-            </a>
-            <a href="/download-template/vecteezy" class="inline-flex items-center gap-1.5 py-2 px-3 rounded-lg bg-dark-800/90 hover:bg-dark-700 text-gray-300 hover:text-white border border-white/10 text-xs font-medium transition" title="Download Contoh File Template CSV Asli dari Vecteezy">
-              <i class="ti ti-file-download text-sm text-amber-400"></i> Sample Vecteezy (.csv)
-            </a>
-          </div>
-        </div>
-
-        <!-- Detail Table of Processed Files -->
-        <div class="mb-4">
-          <div class="flex items-center justify-between mb-2">
-            <h4 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Daftar File yang Di-upscale:</h4>
-            <button id="deleteBatchBtn" type="button" class="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1 transition">
-              <i class="ti ti-trash"></i> Hapus Batch dari Server
-            </button>
-          </div>
-
-          <div class="overflow-x-auto rounded-xl border border-white/5 bg-dark-900/60">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-dark-800/80 text-gray-400 border-b border-white/5">
-                <tr>
-                  <th class="py-2.5 px-3">Nama File Hasil</th>
-                  <th class="py-2.5 px-3">Format</th>
-                  <th class="py-2.5 px-3">Resolusi Akhir</th>
-                  <th class="py-2.5 px-3">Ukuran</th>
-                  <th class="py-2.5 px-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="filesTableBody" class="divide-y divide-white/5 text-gray-300">
-                <!-- Populated via JS -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <p class="text-[11px] text-gray-500 text-center mt-4">
-          <i class="ti ti-shield-check text-emerald-400 mr-0.5"></i> Proteksi Storage: Batch tersimpan selama 1 jam (60 menit) setelah selesai generate dan tetap aman meski halaman di-refresh. Setelah 1 jam, file akan dibersihkan otomatis.
-        </p>
-      </div>
-
-    </div>
+      <!-- Per-Asset Curation Cards -->
+      <div id="assetsReviewList" class="space-y-4"></div>
+    </section>
   </main>
 
-  <!-- Footer -->
-  <footer class="border-t border-white/5 py-4 text-center text-xs text-gray-500">
-    <p>NyobaAI Adobe Stock Bulk Engine • Max 20 Files per Batch • Auto ZIP Packaging</p>
-  </footer>
+  <!-- 100% Zoom Before/After Modal -->
+  <div id="zoomModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur flex items-center justify-center p-4">
+    <div class="bg-dark-900 border border-white/15 rounded-2xl max-w-6xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3 border-b border-white/10 flex items-center justify-between">
+        <span id="zoomTitle" class="font-semibold text-sm text-white">100% Zoom Inspector (Before vs After)</span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="toggleActualPixelsBtn" class="px-3 py-1 rounded-lg bg-brand-600 text-xs font-semibold text-white">Mode: Fit Window (Klik untuk 100% Pixel)</button>
+          <button type="button" id="closeZoomBtn" class="px-3 py-1 rounded-lg bg-white/10 text-xs text-gray-200">Tutup</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 overflow-auto flex-1">
+        <div class="flex flex-col">
+          <div class="text-xs font-semibold text-gray-400 mb-1.5">BEFORE (Original)</div>
+          <div class="checker-bg rounded-xl border border-white/10 overflow-auto max-h-[70vh] flex items-center justify-center p-2">
+            <img id="zoomOrigImg" src="" alt="Original" class="max-w-full">
+          </div>
+        </div>
+        <div class="flex flex-col">
+          <div class="text-xs font-semibold text-emerald-400 mb-1.5">AFTER (Processed Adobe Compliant)</div>
+          <div class="checker-bg rounded-xl border border-emerald-500/20 overflow-auto max-h-[70vh] flex items-center justify-center p-2">
+            <img id="zoomOutImg" src="" alt="Output" class="max-w-full">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paste JSON Modal -->
+  <div id="jsonModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-dark-900 border border-white/15 rounded-2xl max-w-2xl w-full p-5 space-y-3">
+      <h3 class="font-bold text-white text-base">Paste JSON Metadata dari AI Chat</h3>
+      <p class="text-xs text-gray-400">Gunakan tombol "Copy Prompt AI", jalankan di chat AI favorit Anda (tanpa perlu API key), lalu tempel JSON hasilnya di sini.</p>
+      <textarea id="pasteJsonInput" rows="10" class="w-full bg-dark-850 border border-white/15 rounded-xl p-3 text-xs font-mono text-gray-100" placeholder='[{"filename": "contoh.jpg", "title_adobe": "...", "keywords": ["..."], "category_adobe_id": "8"}]'></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="closeJsonBtn" class="px-4 py-2 rounded-xl bg-white/10 text-xs text-gray-200">Batal</button>
+        <button type="button" id="applyJsonBtn" class="px-4 py-2 rounded-xl bg-brand-600 text-xs font-semibold text-white">Terapkan &amp; Regenerate CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Archive Folder Import Modal -->
+  <div id="archiveModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-dark-900 border border-white/15 rounded-2xl max-w-lg w-full p-5 space-y-3">
+      <h3 class="font-bold text-white text-base">Import Folder Riwayat Upload ke Archive SQLite</h3>
+      <p class="text-xs text-gray-400">Masukkan path folder lokal yang berisi asset JPG/PNG/MP4 yang sudah pernah di-upload agar batch berikutnya otomatis dicek anti-duplikat (tanpa menyalin file besar).</p>
+      <input type="text" id="archiveFolderPath" class="w-full bg-dark-850 border border-white/15 rounded-xl px-3 py-2 text-xs text-white" placeholder="/Users/ricky/Documents/project/latihan/genMotion/results/adobe-stock">
+      <input type="text" id="archiveBatchLabel" class="w-full bg-dark-850 border border-white/15 rounded-xl px-3 py-2 text-xs text-white" placeholder="Label batch (contoh: uploaded-seq-01-12)">
+      <div id="archiveImportMsg" class="text-xs text-emerald-300 hidden"></div>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="closeArchiveBtn" class="px-4 py-2 rounded-xl bg-white/10 text-xs text-gray-200">Tutup</button>
+        <button type="button" id="runArchiveImportBtn" class="px-4 py-2 rounded-xl bg-emerald-600 text-xs font-semibold text-white">Scan &amp; Index Folder</button>
+      </div>
+    </div>
+  </div>
 
   <script>
-    const dropzone = document.getElementById('dropzone');
-    const fileInput = document.getElementById('fileInput');
-    const emptyPrompt = document.getElementById('emptyPrompt');
-    const previewContainer = document.getElementById('previewContainer');
-    const fileCountBadge = document.getElementById('fileCountBadge');
-    const totalSizeText = document.getElementById('totalSizeText');
-    const selectedCardsGrid = document.getElementById('selectedCardsGrid');
-    const addMoreFilesBtn = document.getElementById('addMoreFilesBtn');
-    const removeFileBtn = document.getElementById('removeFileBtn');
-    const sizeWarningBox = document.getElementById('sizeWarningBox');
-    const sizeWarningMsg = document.getElementById('sizeWarningMsg');
-    const formatDetectionCard = document.getElementById('formatDetectionCard');
-    const detectedFormatBadge = document.getElementById('detectedFormatBadge');
-    const detectedFormatTitle = document.getElementById('detectedFormatTitle');
-    const formatToggleContainer = document.getElementById('formatToggleContainer');
-    const processBtn = document.getElementById('processBtn');
-    const btnText = document.getElementById('btnText');
-    const loadingState = document.getElementById('loadingState');
-    const resultBox = document.getElementById('resultBox');
-    const downloadZipBtn = document.getElementById('downloadZipBtn');
-    const zipSizeBadge = document.getElementById('zipSizeBadge');
-    const countProcessed = document.getElementById('countProcessed');
-    const filesTableBody = document.getElementById('filesTableBody');
-    const deleteBatchBtn = document.getElementById('deleteBatchBtn');
-    const historySection = document.getElementById('historySection');
-    const toggleHistoryBtn = document.getElementById('toggleHistoryBtn');
-    const historyCountBadge = document.getElementById('historyCountBadge');
-    const historyListContainer = document.getElementById('historyListContainer');
-    const refreshHistoryBtn = document.getElementById('refreshHistoryBtn');
-    const closeHistoryBtn = document.getElementById('closeHistoryBtn');
-    const currentBatchIdText = document.getElementById('currentBatchIdText');
-    const batchExpiryCountdown = document.getElementById('batchExpiryCountdown');
-
-    const MAX_SINGLE_FILE_BYTES = 50 * 1024 * 1024; // 50 MB per single file
-    const MAX_TOTAL_BATCH_BYTES = 500 * 1024 * 1024; // 500 MB total per batch
-
-    let selectedFiles = [];
-    let previewUrls = [];
-    let currentBatchId = null;
-    let selectedTargetFormat = 'auto'; // 'auto' | 'jpg' | 'png'
-    let currentFormatOptions = [];
-
-    function clearObjectUrls() {
-      previewUrls.forEach(url => URL.revokeObjectURL(url));
-      previewUrls = [];
-    }
-
-    function addFiles(newFiles) {
-      if (!newFiles || newFiles.length === 0) return;
-
-      const allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
-      const validFiles = [];
-      let rejectedExtCount = 0;
-
-      for (const f of newFiles) {
-        const ext = (f.name.split('.').pop() || '').toLowerCase();
-        if (allowedExts.includes(ext)) {
-          // Cegah file kembar
-          const isDup = selectedFiles.some(existing => existing.name === f.name && existing.size === f.size) ||
-                        validFiles.some(existing => existing.name === f.name && existing.size === f.size);
-          if (!isDup) {
-            validFiles.push(f);
-          }
-        } else {
-          rejectedExtCount++;
-        }
-      }
-
-      if (rejectedExtCount > 0) {
-        alert(`${rejectedExtCount} file diabaikan karena bukan format JPG, PNG, atau WEBP.`);
-      }
-
-      const availableSlots = 20 - selectedFiles.length;
-      if (availableSlots <= 0) {
-        alert('Maksimal 20 file per batch sudah tercapai.');
-        return;
-      }
-
-      let filesToAdd = validFiles;
-      if (filesToAdd.length > availableSlots) {
-        alert(`Batas maksimal 20 file. Hanya ${availableSlots} file pertama yang ditambahkan.`);
-        filesToAdd = filesToAdd.slice(0, availableSlots);
-      }
-
-      selectedFiles = selectedFiles.concat(filesToAdd);
-      updateCardsUI();
-    }
-
-    window.cancelFile = function(index, e) {
-      if (e) e.stopPropagation();
-      if (index >= 0 && index < selectedFiles.length) {
-        selectedFiles.splice(index, 1);
-        updateCardsUI();
-      }
+    const state = {
+      files: [],
+      caps: null,
+      jobId: null,
+      job: null,
+      pollTimer: null,
+      actualPixels: false,
     };
 
-    function updateCardsUI() {
-      clearObjectUrls();
+    const $ = (id) => document.getElementById(id);
 
-      if (selectedFiles.length === 0) {
-        previewContainer.classList.add('hidden');
-        emptyPrompt.classList.remove('hidden');
-        formatDetectionCard.classList.add('hidden');
-        sizeWarningBox.classList.add('hidden');
-        sizeWarningMsg.innerHTML = '';
-        processBtn.disabled = true;
-        btnText.textContent = 'Pilih Gambar untuk Memulai';
-        selectedCardsGrid.innerHTML = '';
-        fileInput.value = '';
-        selectedTargetFormat = 'auto';
-        return;
+    async function loadCapabilities() {
+      try {
+        const res = await fetch('/api/capabilities');
+        const caps = await res.json();
+        state.caps = caps;
+        renderCapBadges(caps);
+
+        const sel = $('ncnnModel');
+        if (caps.ncnn_models && caps.ncnn_models.length > 0) {
+          const prevModel = sel.value;
+          sel.innerHTML = '';
+          const labels = Object.fromEntries((caps.recommended_models || []).map(m => [m.id, m.label]));
+          caps.ncnn_models.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m;
+            opt.textContent = labels[m] || m;
+            sel.appendChild(opt);
+          });
+          if (caps.ncnn_models.includes(prevModel)) sel.value = prevModel;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderCapBadges(caps) {
+      const badge = (ok, text) => `<span class="px-2.5 py-1 rounded-full border ${ok ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25' : 'bg-amber-500/10 text-amber-300 border-amber-500/25'}">${text}</span>`;
+      $('capBadges').innerHTML = [
+        badge(caps.upscayl_bin_ready, caps.upscayl_bin_ready ? 'upscayl-bin Metal Ready' : 'upscayl-bin Missing'),
+        badge(caps.ffmpeg_ready, caps.ffmpeg_ready ? 'FFmpeg Ready' : 'FFmpeg Missing'),
+        badge(true, `Meta: ${caps.active_metadata_provider}`),
+        badge(true, `Archive: ${caps.archive?.uploaded ?? 0} uploaded`)
+      ].join('');
+    }
+
+    // File selection & pre-flight size validation
+    const fileInput = $('fileInput');
+    $('emptyPrompt').addEventListener('click', () => fileInput.click());
+    $('addMoreBtn').addEventListener('click', () => fileInput.click());
+    function clearFileQueue() {
+      state.files = [];
+      fileInput.value = '';
+      $('selectedGrid').innerHTML = '';
+      $('preflightAlert').classList.add('hidden');
+      renderFileQueue();
+    }
+
+    $('clearFilesBtn').addEventListener('click', clearFileQueue);
+
+    const dropzone = $('dropzone');
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('border-brand-500'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-brand-500'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('border-brand-500');
+      addFiles(e.dataTransfer.files);
+    });
+    fileInput.addEventListener('change', () => {
+      addFiles(fileInput.files);
+      fileInput.value = '';
+    });
+
+    function addFiles(fileList) {
+      const limits = state.caps?.limits || { max_files: 30, max_image_mb: 50, max_video_mb: 500 };
+      const errs = [];
+      for (const f of fileList) {
+        if (state.files.length >= limits.max_files) {
+          errs.push(`Maksimal ${limits.max_files} file per batch.`);
+          break;
+        }
+        const ext = (f.name.split('.').pop() || '').toLowerCase();
+        const isVideo = ['mp4', 'mov'].includes(ext);
+        const maxMb = isVideo ? limits.max_video_mb : limits.max_image_mb;
+        if (f.size > maxMb * 1024 * 1024) {
+          errs.push(`${f.name} melebihi batas ${maxMb} MB.`);
+          continue;
+        }
+        state.files.push(f);
+      }
+      const alertBox = $('preflightAlert');
+      if (errs.length > 0) {
+        alertBox.textContent = errs.join(' ');
+        alertBox.classList.remove('hidden');
+      } else {
+        alertBox.classList.add('hidden');
+      }
+      renderFileQueue();
+    }
+
+    function renderFileQueue() {
+      const hasFiles = state.files.length > 0;
+      $('emptyPrompt').classList.toggle('hidden', hasFiles);
+      $('fileQueuePanel').classList.toggle('hidden', !hasFiles);
+      $('startProcessBtn').disabled = !hasFiles;
+      if (!hasFiles) return;
+
+      const totalMb = state.files.reduce((a, f) => a + f.size, 0) / (1024 * 1024);
+      $('queueCountBadge').textContent = `${state.files.length} File`;
+      $('queueSizeText').textContent = `Total ${totalMb.toFixed(1)} MB`;
+
+      const grid = $('selectedGrid');
+      grid.innerHTML = '';
+      state.files.forEach((f, idx) => {
+        const ext = (f.name.split('.').pop() || '').toLowerCase();
+        const isVideo = ['mp4', 'mov'].includes(ext);
+        const card = document.createElement('div');
+        card.className = 'relative bg-dark-800 rounded-xl border border-white/10 p-2 flex flex-col gap-1.5';
+        const thumb = isVideo
+          ? `<div class="h-24 rounded-lg bg-dark-900 flex flex-col items-center justify-center text-indigo-400"><i class="ti ti-video text-2xl"></i><span class="text-[10px] mt-1">${ext.toUpperCase()}</span></div>`
+          : `<img src="${URL.createObjectURL(f)}" class="h-24 w-full object-cover rounded-lg checker-bg">`;
+        card.innerHTML = `
+          ${thumb}
+          <div class="text-[11px] text-white truncate" title="${f.name}">${f.name}</div>
+          <div class="text-[10px] text-gray-400">${(f.size / (1024*1024)).toFixed(2)} MB</div>
+          <button type="button" data-idx="${idx}" class="remove-one absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-rose-300 text-xs hover:bg-rose-600 hover:text-white">&times;</button>
+        `;
+        grid.appendChild(card);
+      });
+      grid.querySelectorAll('.remove-one').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.files.splice(Number(btn.dataset.idx), 1);
+          renderFileQueue();
+        });
+      });
+    }
+
+    // Submit async job
+    $('startProcessBtn').addEventListener('click', async () => {
+      if (state.files.length === 0) return;
+      $('startProcessBtn').disabled = true;
+      $('reviewSection').classList.add('hidden');
+      $('progressSection').classList.remove('hidden');
+      $('progressBar').style.width = '5%';
+      $('progressMessage').textContent = 'Mengunggah batch...';
+
+      const fd = new FormData();
+      state.files.forEach(f => fd.append('files', f));
+      fd.append('engine_mode', $('engineMode').value);
+      fd.append('ncnn_model', $('ncnnModel').value);
+      fd.append('output_format', $('outputFormat').value);
+      fd.append('max_mp', $('maxMp').value);
+      fd.append('metadata_provider', $('metadataProvider').value);
+      fd.append('clean_alpha', $('cleanAlpha').checked);
+      fd.append('strip_audio', $('stripAudio').checked);
+      fd.append('generate_eps', $('generateEps').checked);
+      fd.append('include_vecteezy', $('includeVecteezy').checked);
+      fd.append('upscale_sub_1080p', $('upscaleSub1080p').checked);
+
+      try {
+        const res = await fetch('/api/jobs', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Upload failed');
+        state.jobId = data.job_id;
+        pollJob();
+      } catch (err) {
+        $('progressMessage').textContent = `Error: ${err.message}`;
+        $('startProcessBtn').disabled = false;
+      }
+    });
+
+    async function pollJob() {
+      if (!state.jobId) return;
+      try {
+        const res = await fetch(`/api/jobs/${state.jobId}`);
+        const job = await res.json();
+        state.job = job;
+
+        const pct = job.total > 0 ? Math.min(95, Math.max(8, Math.round((job.current / job.total) * 85) + 5)) : 20;
+        $('progressBar').style.width = `${job.status === 'done' ? 100 : pct}%`;
+        $('progressPercent').textContent = `${job.status === 'done' ? 100 : pct}%`;
+        $('progressMessage').textContent = job.message || job.step;
+
+        if (job.status === 'done') {
+          $('progressSection').classList.add('hidden');
+          clearFileQueue();
+          renderReviewWorkspace(job);
+          loadCapabilities();
+          return;
+        }
+        if (job.status === 'failed') {
+          $('progressMessage').textContent = `Gagal: ${job.error}`;
+          $('startProcessBtn').disabled = false;
+          return;
+        }
+        state.pollTimer = setTimeout(pollJob, 700);
+      } catch (err) {
+        state.pollTimer = setTimeout(pollJob, 1500);
+      }
+    }
+
+    function renderReviewWorkspace(job) {
+      const result = job.result;
+      if (!result) return;
+      $('reviewSection').classList.remove('hidden');
+
+      const items = result.items || [];
+      const approvedCount = items.filter(i => i.approved).length;
+      const qualityIssueCount = items.filter(i => i.quality?.status !== 'PASS').length;
+      const clusters = result.similarity?.clusters || [];
+      const archDupes = result.similarity?.archive_duplicate_count || 0;
+
+      $('statApproved').textContent = `${approvedCount} / ${items.length}`;
+      $('statQualityIssues').textContent = qualityIssueCount;
+      $('statClusters').textContent = clusters.length;
+      $('statArchiveDupes').textContent = archDupes;
+
+      $('dlAdobeCsvBtn').href = `/download-csv/${job.job_id}/adobe`;
+      $('dlVecteezyCsvBtn').href = `/download-csv/${job.job_id}/vecteezy`;
+      $('dlVecteezyCsvBtn').classList.toggle('hidden', !result.include_vecteezy);
+      $('dlZipBtn').href = `/download-zip/${job.job_id}`;
+
+      const markBtn = $('markUploadedBtn');
+      if (result.archived_uploaded) {
+        markBtn.textContent = 'Tersimpan di Archive';
+        markBtn.classList.add('opacity-70');
+      } else {
+        markBtn.innerHTML = '<i class="ti ti-check"></i> Tandai Sudah Upload (Simpan ke Archive)';
+        markBtn.classList.remove('opacity-70');
       }
 
-      emptyPrompt.classList.add('hidden');
-      previewContainer.classList.remove('hidden');
-      resultBox.classList.add('hidden');
+      // Render similarity clusters
+      const cBox = $('clustersContainer');
+      if (clusters.length > 0) {
+        cBox.classList.remove('hidden');
+        cBox.innerHTML = clusters.map(cl => `
+          <div class="p-3.5 rounded-xl bg-purple-500/10 border border-purple-500/30 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div>
+              <span class="font-bold text-purple-300">Cluster Kemiripan (${cl.cluster_id})</span>
+              <span class="text-gray-300 ml-2">${cl.member_filenames.join(', ')}</span>
+              <span class="text-purple-400 ml-2">(Sim max ${(cl.max_similarity * 100).toFixed(0)}%)</span>
+            </div>
+            <button type="button" data-cluster="${cl.cluster_id}" class="keep-best-btn px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold">
+              Simpan Terbaik Saja
+            </button>
+          </div>
+        `).join('');
+        cBox.querySelectorAll('.keep-best-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const res = await fetch(`/api/jobs/${job.job_id}/clusters/${btn.dataset.cluster}/keep-best`, { method: 'POST' });
+            const updated = await res.json();
+            state.job = updated;
+            renderReviewWorkspace(updated);
+          });
+        });
+      } else {
+        cBox.classList.add('hidden');
+      }
 
-      fileCountBadge.textContent = `${selectedFiles.length} / 20 File`;
+      // Overlap alerts
+      const ovBox = $('overlapAlertBox');
+      const alerts = result.metadata_overlap_alerts || [];
+      if (alerts.length > 0) {
+        ovBox.classList.remove('hidden');
+        ovBox.innerHTML = `<strong>Peringatan Kemiripan Metadata:</strong> ` + alerts.map(a => a.message).join(' • ');
+      } else {
+        ovBox.classList.add('hidden');
+      }
 
-      const totalBytes = selectedFiles.reduce((acc, f) => acc + f.size, 0);
-      const totalMB = (totalBytes / (1024 * 1024)).toFixed(2);
-      const oversizedFiles = selectedFiles.filter(f => f.size > MAX_SINGLE_FILE_BYTES);
-      const isTotalExceeded = totalBytes > MAX_TOTAL_BATCH_BYTES;
-      const isSingleExceeded = oversizedFiles.length > 0;
+      // Per-asset review cards
+      const cats = state.caps?.adobe_categories || {};
+      const list = $('assetsReviewList');
+      list.innerHTML = '';
 
-      selectedCardsGrid.innerHTML = selectedFiles.map((file, idx) => {
-        const url = URL.createObjectURL(file);
-        previewUrls.push(url);
+      items.forEach(item => {
+        const q = item.quality || { status: 'PASS', score: 100, errors: [], warnings: [] };
+        const qClass = q.status === 'PASS'
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+          : (q.status === 'WARN' ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/30');
 
-        const ext = (file.name.split('.').pop() || '').toUpperCase();
-        let badgeColor = 'bg-brand-500/80 text-white';
-        if (ext === 'PNG') badgeColor = 'bg-sky-500/80 text-white';
-        else if (ext === 'JPG' || ext === 'JPEG') badgeColor = 'bg-amber-500/80 text-white';
-        else if (ext === 'WEBP') badgeColor = 'bg-emerald-500/80 text-white';
+        const meta = item.metadata || { title_adobe: '', keywords: [], category_adobe_id: '8', source: '-' };
+        const previewHtml = item.media_type === 'video'
+          ? `<video controls class="w-full h-44 rounded-xl bg-black object-contain" src="/preview/${job.job_id}/out/${encodeURIComponent(item.filename)}"></video>`
+          : `<img src="/preview/${job.job_id}/out/${encodeURIComponent(item.filename)}" class="w-full h-44 rounded-xl object-contain checker-bg cursor-zoom-in zoom-trigger" data-orig="${encodeURIComponent(item.orig_stored_name)}" data-out="${encodeURIComponent(item.filename)}" data-name="${item.filename}" title="Klik untuk 100% Zoom Before/After">`;
 
-        const isTooLarge = file.size > MAX_SINGLE_FILE_BYTES;
-        const fileMB = (file.size / (1024 * 1024)).toFixed(1);
-        const sizeStr = file.size >= 1024 * 1024 ? `${fileMB} MB` : `${Math.round(file.size / 1024)} KB`;
+        const dimsText = item.media_type === 'video'
+          ? `${item.orig_w}×${item.orig_h} → ${item.final_w}×${item.final_h} • ${item.fps}fps • ${item.bitrate_mbps} Mbps • ${item.duration}s`
+          : `${item.orig_w}×${item.orig_h} (${item.orig_mp}MP) → ${item.final_w}×${item.final_h} (${item.final_mp}MP) • ${(item.size_bytes / (1024*1024)).toFixed(2)} MB`;
 
-        return `
-          <div class="group relative flex flex-col rounded-xl overflow-hidden bg-dark-900 border ${isTooLarge ? 'border-rose-500/60 bg-rose-500/5' : 'border-white/10 hover:border-brand-500/50'} transition-all shadow-md">
-            <!-- Thumbnail preview -->
-            <div class="relative aspect-square w-full bg-dark-950/80 overflow-hidden flex items-center justify-center">
-              <img src="${url}" alt="${file.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
-              
-              <!-- Format badge top-left -->
-              <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ${badgeColor} shadow">
-                ${ext}
-              </span>
+        const catOptions = Object.entries(cats).map(([id, name]) => `<option value="${id}" ${String(meta.category_adobe_id) === String(id) ? 'selected' : ''}>${id} - ${name}</option>`).join('');
+        const issuesHtml = [...(q.errors || []).map(e => `<div class="text-rose-300">• [ERROR] ${e}</div>`), ...(q.warnings || []).map(w => `<div class="text-amber-300">• [WARN] ${w}</div>`)].join('');
+        const archiveHtml = (item.archive_matches || []).length > 0
+          ? `<div class="mt-2 p-2 rounded-lg bg-rose-500/15 border border-rose-500/30 text-[11px] text-rose-200">Mirip Archive Uploaded: ${item.archive_matches.map(m => `${m.filename} (${m.batch_label}, ${(m.similarity*100).toFixed(0)}%)`).join(', ')}</div>`
+          : '';
 
-              <!-- Cancel button top-right -->
-              <button type="button" onclick="cancelFile(${idx}, event)" title="Hapus gambar ini"
-                class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-dark-950/85 hover:bg-rose-500 text-gray-300 hover:text-white flex items-center justify-center transition shadow-md border border-white/10 hover:border-rose-400">
-                <i class="ti ti-x text-xs font-bold"></i>
-              </button>
-
-              ${isTooLarge ? `
-              <div class="absolute inset-x-0 bottom-0 bg-rose-600/95 text-white text-[10px] font-semibold py-0.5 px-1 text-center">
-                > 50 MB (Melebihi)
-              </div>` : ''}
+        const card = document.createElement('div');
+        card.className = `glow-card rounded-2xl p-4 ${item.approved ? '' : 'opacity-65 border-rose-500/30'}`;
+        card.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-4 space-y-2">
+              ${previewHtml}
+              <div class="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                <span class="px-2 py-0.5 rounded-full border ${qClass} font-semibold">${q.status} (${q.score})</span>
+                <span class="text-gray-400 font-mono">${item.engine_used}</span>
+              </div>
+              <div class="text-[11px] text-gray-300">${dimsText}</div>
+              <div class="flex flex-wrap gap-2 text-[11px]">
+                <a href="/download/${job.job_id}/${encodeURIComponent(item.filename)}" class="text-brand-400 hover:underline"><i class="ti ti-download"></i> Unduh File</a>
+                ${item.eps && item.eps.success ? `<a href="/download/${job.job_id}/${encodeURIComponent(item.eps.filename)}" class="text-indigo-400 hover:underline"><i class="ti ti-vector"></i> Unduh ${item.eps.format === 'svg_fallback' ? 'SVG' : 'EPS'}</a>` : ''}
+                ${item.media_type === 'image' ? `<button type="button" class="text-emerald-400 hover:underline zoom-trigger" data-orig="${encodeURIComponent(item.orig_stored_name)}" data-out="${encodeURIComponent(item.filename)}" data-name="${item.filename}">100% Zoom Compare</button>` : ''}
+              </div>
+              ${archiveHtml}
+              ${issuesHtml ? `<div class="p-2 rounded-lg bg-dark-900/80 border border-white/10 text-[11px] space-y-0.5">${issuesHtml}</div>` : ''}
             </div>
 
-            <!-- File details -->
-            <div class="p-2 text-left flex flex-col justify-between flex-1 bg-dark-850/60">
-              <span class="text-xs text-gray-200 font-medium truncate mb-1" title="${file.name}">
-                ${file.name}
-              </span>
-              <div class="flex items-center justify-between text-[10px] font-mono">
-                <span class="${isTooLarge ? 'text-rose-400 font-bold' : 'text-gray-400'}">${sizeStr}</span>
-                ${isTooLarge ? '<span class="text-rose-400 font-semibold">Over Limit</span>' : '<span class="text-emerald-400 font-medium">Siap</span>'}
+            <div class="lg:col-span-8 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
+                <div>
+                  <span class="font-mono text-sm font-bold text-white">${item.filename}</span>
+                  <span class="text-[11px] text-gray-400 ml-2">(${item.filename.length}/30 chars • dari ${item.orig_filename})</span>
+                  ${item.cluster_id ? `<span class="ml-2 px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-[10px]">${item.cluster_id}</span>` : ''}
+                </div>
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs">
+                  <input type="checkbox" class="toggle-approved rounded text-emerald-500" data-id="${item.id}" ${item.approved ? 'checked' : ''}>
+                  <span class="${item.approved ? 'text-emerald-300 font-semibold' : 'text-rose-300'}">${item.approved ? 'Approved (Masuk ZIP & CSV)' : 'Skipped'}</span>
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="md:col-span-2">
+                  <label class="block text-[11px] text-gray-400 mb-1">Title Adobe Stock (Tanpa koma, target ≤70 char)</label>
+                  <input type="text" class="edit-title w-full bg-dark-850 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white" data-id="${item.id}" value="${(meta.title_adobe || '').replace(/"/g, '&quot;')}">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-gray-400 mb-1">Category Adobe (1-21)</label>
+                  <select class="edit-cat w-full bg-dark-850 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white" data-id="${item.id}">${catOptions}</select>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-[11px] text-gray-400 mb-1">
+                  <span>Keywords (pisahkan koma, maks 49)</span>
+                  <span>${(meta.keywords || []).length}/49 • Sumber: ${meta.source}</span>
+                </div>
+                <textarea rows="2" class="edit-kw w-full bg-dark-850 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-gray-200" data-id="${item.id}">${(meta.keywords || []).join(', ')}</textarea>
+              </div>
+
+              <div class="flex justify-end">
+                <button type="button" class="save-meta-btn px-3 py-1.5 rounded-lg bg-white/10 hover:bg-brand-600 text-xs text-white font-medium transition" data-id="${item.id}">
+                  Simpan Perubahan Metadata &amp; Update CSV
+                </button>
               </div>
             </div>
           </div>
         `;
-      }).join('');
+        list.appendChild(card);
+      });
 
-      if (isTotalExceeded) {
-        sizeWarningBox.classList.remove('hidden');
-        sizeWarningMsg.innerHTML = `<strong>Total Ukuran Melebihi Batas (500 MB)!</strong><br>Total ukuran file yang Anda pilih adalah <strong>${totalMB} MB</strong>. Server hanya menerima maksimal 500 MB per batch. Silakan hapus sebagian gambar menggunakan tombol <strong>✕</strong> pada card.`;
-        totalSizeText.innerHTML = `<span class="text-rose-400 font-semibold">Total: ${totalMB} MB</span> • <span class="text-rose-400">Melebihi batas server (500 MB)</span>`;
-        processBtn.disabled = true;
-        btnText.textContent = `Total Ukuran Melebihi Batas (Maks 500 MB)`;
-        formatDetectionCard.classList.add('hidden');
-      } else if (isSingleExceeded) {
-        sizeWarningBox.classList.remove('hidden');
-        sizeWarningMsg.innerHTML = `<strong>Terdapat ${oversizedFiles.length} file melebihi batas 50 MB per gambar:</strong><br>` +
-          oversizedFiles.map(f => `• <span class="font-mono text-rose-200">${f.name}</span> (${(f.size / (1024 * 1024)).toFixed(1)} MB)`).join('<br>') +
-          `<br><span class="text-rose-300/80 mt-1 inline-block">Maksimal ukuran tiap file adalah 50 MB. Klik tombol <strong>✕</strong> pada kartu gambar untuk membatalkan file tersebut.</span>`;
-        totalSizeText.innerHTML = `<span class="text-rose-400 font-semibold">Total: ${totalMB} MB</span> • <span class="text-rose-400">${oversizedFiles.length} file melebihi batas 50 MB</span>`;
-        processBtn.disabled = true;
-        btnText.textContent = `Ada File Melebihi 50 MB (Tidak Dapat Diproses)`;
-        formatDetectionCard.classList.add('hidden');
-      } else {
-        sizeWarningBox.classList.add('hidden');
-        sizeWarningMsg.innerHTML = '';
-        totalSizeText.innerHTML = `<span class="text-emerald-400 font-medium">Total: ${totalMB} MB</span> • <span class="text-emerald-400/80">Ukuran aman (Maks 500 MB)</span>`;
-        processBtn.disabled = false;
-        btnText.textContent = `Mulai Proses ${selectedFiles.length} File Sekaligus`;
-        detectAndRenderFormatOptions(selectedFiles);
-      }
-    }
-
-    // Drag & Drop listener pada dropzone
-    if (dropzone) {
-      ['dragenter', 'dragover'].forEach(evtName => {
-        dropzone.addEventListener(evtName, (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          dropzone.classList.add('border-brand-500', 'bg-brand-500/10');
+      // Bind asset actions
+      list.querySelectorAll('.toggle-approved').forEach(chk => {
+        chk.addEventListener('change', async () => {
+          const res = await fetch(`/api/jobs/${job.job_id}/assets/${chk.dataset.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ approved: chk.checked }),
+          });
+          state.job = await res.json();
+          renderReviewWorkspace(state.job);
         });
       });
 
-      ['dragleave', 'drop'].forEach(evtName => {
-        dropzone.addEventListener(evtName, (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          dropzone.classList.remove('border-brand-500', 'bg-brand-500/10');
+      list.querySelectorAll('.save-meta-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.id;
+          const card = btn.closest('.glow-card');
+          const title = card.querySelector('.edit-title').value;
+          const cat = card.querySelector('.edit-cat').value;
+          const kws = card.querySelector('.edit-kw').value;
+          const res = await fetch(`/api/jobs/${job.job_id}/assets/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title_adobe: title, category_adobe_id: cat, keywords: kws }),
+          });
+          state.job = await res.json();
+          renderReviewWorkspace(state.job);
         });
       });
 
-      dropzone.addEventListener('drop', (e) => {
-        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-          addFiles(Array.from(e.dataTransfer.files));
-        }
+      list.querySelectorAll('.zoom-trigger').forEach(el => {
+        el.addEventListener('click', () => {
+          $('zoomTitle').textContent = `100% Zoom Inspector — ${el.dataset.name}`;
+          $('zoomOrigImg').src = `/preview/${job.job_id}/orig/${el.dataset.orig}`;
+          $('zoomOutImg').src = `/preview/${job.job_id}/out/${el.dataset.out}`;
+          state.actualPixels = false;
+          updateZoomMode();
+          $('zoomModal').classList.remove('hidden');
+        });
       });
     }
 
-    // Trigger input file saat klik emptyPrompt atau addMoreFilesBtn
-    if (emptyPrompt) {
-      emptyPrompt.addEventListener('click', () => {
-        fileInput.click();
-      });
+    function updateZoomMode() {
+      const cls = state.actualPixels ? 'max-w-none' : 'max-w-full';
+      $('zoomOrigImg').className = cls;
+      $('zoomOutImg').className = cls;
+      $('toggleActualPixelsBtn').textContent = state.actualPixels
+        ? 'Mode: 100% Actual Pixels (Klik untuk Fit)'
+        : 'Mode: Fit Window (Klik untuk 100% Pixel)';
     }
 
-    if (addMoreFilesBtn) {
-      addMoreFilesBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        fileInput.click();
-      });
-    }
+    $('toggleActualPixelsBtn').addEventListener('click', () => {
+      state.actualPixels = !state.actualPixels;
+      updateZoomMode();
+    });
+    $('closeZoomBtn').addEventListener('click', () => $('zoomModal').classList.add('hidden'));
 
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files && e.target.files.length > 0) {
-        addFiles(Array.from(e.target.files));
-        fileInput.value = '';
-      }
+    // Zero-API-key prompt copy & JSON paste
+    $('copyPromptBtn').addEventListener('click', async () => {
+      if (!state.jobId) return;
+      const res = await fetch(`/api/jobs/${state.jobId}/prompt-export`);
+      const data = await res.json();
+      await navigator.clipboard.writeText(data.prompt || '');
+      $('copyPromptBtn').textContent = 'Prompt Disalin!';
+      setTimeout(() => { $('copyPromptBtn').innerHTML = '<i class="ti ti-copy"></i> Copy Prompt AI'; }, 2000);
     });
 
-    if (removeFileBtn) {
-      removeFileBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        selectedFiles = [];
-        fileInput.value = '';
-        updateCardsUI();
+    $('pasteJsonBtn').addEventListener('click', () => $('jsonModal').classList.remove('hidden'));
+    $('closeJsonBtn').addEventListener('click', () => $('jsonModal').classList.add('hidden'));
+    $('applyJsonBtn').addEventListener('click', async () => {
+      if (!state.jobId) return;
+      const res = await fetch(`/api/jobs/${state.jobId}/import-metadata-json`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ raw_json: $('pasteJsonInput').value }),
       });
-    }
-
-    function detectAndRenderFormatOptions(files) {
-      let jpgCount = 0;
-      let pngCount = 0;
-      let otherCount = 0;
-
-      files.forEach(f => {
-        const ext = f.name.toLowerCase().split('.').pop();
-        if (ext === 'jpg' || ext === 'jpeg') jpgCount++;
-        else if (ext === 'png') pngCount++;
-        else otherCount++;
-      });
-
-      if (pngCount === 0 && otherCount === 0) {
-        // Hanya JPG
-        detectedFormatBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 bg-amber-500/10 text-amber-400 border border-amber-500/20';
-        detectedFormatBadge.innerHTML = '<i class="ti ti-file-type-jpg text-sm"></i> Terdeteksi: JPG';
-        detectedFormatTitle.textContent = `${files.length} file terdeteksi berformat JPG asli.`;
-
-        selectedTargetFormat = 'jpg';
-        currentFormatOptions = [
-          {
-            format: 'jpg',
-            title: 'Tetap JPG',
-            desc: 'Standar Adobe Stock Foto • 300 DPI • Chroma 4:4:4 sRGB',
-            badge: 'Standar Adobe',
-            badgeColor: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-          },
-          {
-            format: 'png',
-            title: 'Ubah ke PNG',
-            desc: 'Convert ke PNG Lossless resolusi penuh tanpa kompresi JPEG',
-            badge: 'Convert Lossless',
-            badgeColor: 'bg-sky-500/10 text-sky-400 border-sky-500/20'
-          }
-        ];
-      } else if (jpgCount === 0 && otherCount === 0) {
-        // Hanya PNG
-        detectedFormatBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 bg-sky-500/10 text-sky-400 border border-sky-500/20';
-        detectedFormatBadge.innerHTML = '<i class="ti ti-file-type-png text-sm"></i> Terdeteksi: PNG';
-        detectedFormatTitle.textContent = `${files.length} file PNG terdeteksi (Mendukung transparansi / grafis).`;
-
-        selectedTargetFormat = 'png';
-        currentFormatOptions = [
-          {
-            format: 'png',
-            title: 'Tetap PNG',
-            desc: 'Pertahankan Transparansi Alpha • Kualitas Lossless Penuh',
-            badge: 'Transparan & Lossless',
-            badgeColor: 'bg-sky-500/10 text-sky-400 border-sky-500/20'
-          },
-          {
-            format: 'jpg',
-            title: 'Ubah ke JPG',
-            desc: 'Convert ke JPEG sRGB Putih (Wajib untuk submit Adobe Stock)',
-            badge: 'Standar Adobe Stock',
-            badgeColor: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-          }
-        ];
-      } else {
-        // Campuran
-        detectedFormatBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 bg-purple-500/10 text-purple-400 border border-purple-500/20';
-        detectedFormatBadge.innerHTML = '<i class="ti ti-files text-sm"></i> Format Campuran';
-        detectedFormatTitle.textContent = `${jpgCount} file JPG, ${pngCount} file PNG${otherCount > 0 ? ', ' + otherCount + ' format lain' : ''}.`;
-
-        selectedTargetFormat = 'auto';
-        currentFormatOptions = [
-          {
-            format: 'auto',
-            title: 'Sesuai Format Asli',
-            desc: 'JPG tetap JPG, PNG tetap PNG • Otomatis per file',
-            badge: 'Otomatis',
-            badgeColor: 'bg-brand-500/10 text-brand-400 border-brand-500/20'
-          },
-          {
-            format: 'jpg',
-            title: 'Semua ke JPG',
-            desc: 'Paksa semua hasil diexport ke format JPEG Adobe Stock',
-            badge: 'Semua JPG',
-            badgeColor: 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-          },
-          {
-            format: 'png',
-            title: 'Semua ke PNG',
-            desc: 'Paksa semua hasil diexport ke format PNG Lossless',
-            badge: 'Semua PNG',
-            badgeColor: 'bg-sky-500/10 text-sky-400 border-sky-500/20'
-          }
-        ];
-      }
-
-      renderToggleButtons();
-      formatDetectionCard.classList.remove('hidden');
-    }
-
-    function renderToggleButtons() {
-      formatToggleContainer.className = currentFormatOptions.length === 3 
-        ? 'grid grid-cols-1 sm:grid-cols-3 gap-2.5'
-        : 'grid grid-cols-1 sm:grid-cols-2 gap-2.5';
-
-      formatToggleContainer.innerHTML = currentFormatOptions.map(opt => {
-        const isSelected = (selectedTargetFormat === opt.format);
-        return `
-          <button type="button" onclick="selectFormat('${opt.format}')" 
-            class="text-left p-3 rounded-xl border transition-all flex flex-col justify-between ${
-              isSelected 
-                ? 'bg-brand-500/15 border-brand-500 ring-1 ring-brand-500/60 shadow-lg shadow-brand-500/10' 
-                : 'bg-dark-800/80 border-white/5 hover:border-white/20 hover:bg-dark-800 text-gray-300'
-            }">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="font-bold text-xs ${isSelected ? 'text-white' : 'text-gray-200'} flex items-center gap-1.5">
-                <i class="ti ${isSelected ? 'ti-circle-check-filled text-brand-400' : 'ti-circle text-gray-500'} text-sm"></i>
-                ${opt.title}
-              </span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full border ${opt.badgeColor}">
-                ${opt.badge}
-              </span>
-            </div>
-            <p class="text-[11px] ${isSelected ? 'text-brand-200/80' : 'text-gray-400'} leading-relaxed pl-5">
-              ${opt.desc}
-            </p>
-          </button>
-        `;
-      }).join('');
-    }
-
-    window.selectFormat = function(fmt) {
-      selectedTargetFormat = fmt;
-      renderToggleButtons();
-    };
-
-    const generateVectorCheckbox = document.getElementById('generateVectorCheckbox');
-    const vectorPresetContainer = document.getElementById('vectorPresetContainer');
-    if (generateVectorCheckbox) {
-      generateVectorCheckbox.addEventListener('change', () => {
-        if (generateVectorCheckbox.checked) {
-          vectorPresetContainer.classList.remove('hidden');
-        } else {
-          vectorPresetContainer.classList.add('hidden');
-        }
-      });
-    }
-
-    processBtn.addEventListener('click', async () => {
-      if (!selectedFiles || selectedFiles.length === 0) return;
-
-      const totalBytes = selectedFiles.reduce((acc, f) => acc + f.size, 0);
-      if (totalBytes > MAX_TOTAL_BATCH_BYTES) {
-        alert('Total ukuran file melebihi 500 MB. Kurangi jumlah file sebelum memproses.');
-        return;
-      }
-      const oversized = selectedFiles.filter(f => f.size > MAX_SINGLE_FILE_BYTES);
-      if (oversized.length > 0) {
-        alert(`Terdapat ${oversized.length} file yang melebihi batas 50 MB per gambar. Mohon ganti file tersebut.`);
-        return;
-      }
-
-      const formData = new FormData();
-      selectedFiles.forEach((file) => {
-        formData.append('files', file);
-      });
-
-      formData.append('scale', document.getElementById('scaleSelect').value);
-      formData.append('edge_smooth', document.getElementById('edgeSmoothSelect').value);
-      formData.append('denoise', document.getElementById('denoiseSelect').value);
-      formData.append('sharpen', document.getElementById('sharpenSelect').value);
-      formData.append('target_format', selectedTargetFormat);
-      formData.append('generate_metadata', document.getElementById('generateMetadataCheckbox').checked ? 'true' : 'false');
-      formData.append('generate_vector', generateVectorCheckbox && generateVectorCheckbox.checked ? 'true' : 'false');
-      formData.append('vector_preset', document.getElementById('vectorPresetSelect').value);
-      formData.append('engine', 'classic');
-
-      processBtn.disabled = true;
-      loadingState.classList.remove('hidden');
-      resultBox.classList.add('hidden');
-
-      try {
-        const resp = await fetch('/api/upscale', {
-          method: 'POST',
-          body: formData
-        });
-
-        loadingState.classList.add('hidden');
-        processBtn.disabled = false;
-
-        if (!resp.ok) {
-          const errText = await resp.text();
-          let errMsg = 'Terjadi kesalahan pada server (HTTP ' + resp.status + ')';
-          try {
-            const errObj = JSON.parse(errText);
-            if (errObj && errObj.error) errMsg = errObj.error;
-          } catch (_) {}
-          if (resp.status === 413) {
-            errMsg = 'Ukuran total upload melebihi batas server (Maks 500 MB).';
-          } else if (resp.status === 504) {
-            errMsg = 'Waktu pemrosesan melebihi batas timeout server.';
-          }
-          alert('Error: ' + errMsg);
-          return;
-        }
-
-        const data = await resp.json();
-
-        if (data.success) {
-          try {
-            localStorage.setItem('nyobaai_last_result', JSON.stringify(data));
-          } catch (_) {}
-          renderResultData(data);
-          resultBox.scrollIntoView({ behavior: 'smooth' });
-        } else {
-          alert('Error: ' + (data.error || 'Gagal memproses batch gambar'));
-        }
-      } catch (err) {
-        loadingState.classList.add('hidden');
-        processBtn.disabled = false;
-        alert('Gagal menghubungi server: ' + err.message);
-      }
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'JSON invalid');
+      $('jsonModal').classList.add('hidden');
+      state.job = data.job;
+      renderReviewWorkspace(data.job);
     });
 
-    function formatTimeAgo(timestamp) {
-      if (!timestamp) return 'Baru saja';
-      const seconds = Math.floor(Date.now() / 1000 - timestamp);
-      if (seconds < 60) return 'Baru saja';
-      const mins = Math.floor(seconds / 60);
-      if (mins < 60) return `${mins} menit lalu`;
-      const hours = Math.floor(mins / 60);
-      return `${hours} jam lalu`;
-    }
-
-    function toggleHistoryPanel(forceOpen = null) {
-      if (!historySection) return;
-      if (forceOpen === true) {
-        historySection.classList.remove('hidden');
-      } else if (forceOpen === false) {
-        historySection.classList.add('hidden');
-      } else {
-        historySection.classList.toggle('hidden');
-      }
-      if (!historySection.classList.contains('hidden')) {
-        loadHistory();
-      }
-    }
-
-    if (toggleHistoryBtn) {
-      toggleHistoryBtn.addEventListener('click', () => toggleHistoryPanel());
-    }
-    if (closeHistoryBtn) {
-      closeHistoryBtn.addEventListener('click', () => toggleHistoryPanel(false));
-    }
-    if (refreshHistoryBtn) {
-      refreshHistoryBtn.addEventListener('click', () => loadHistory(true));
-    }
-
-    async function loadHistory(showNotice = false) {
-      if (!historyListContainer) return;
-      try {
-        const resp = await fetch('/api/history');
-        if (!resp.ok) return;
-        const res = await resp.json();
-        if (!res.success) return;
-
-        const batches = res.batches || [];
-        if (historyCountBadge) {
-          historyCountBadge.textContent = batches.length;
-          if (batches.length > 0) {
-            historyCountBadge.classList.remove('hidden');
-          } else {
-            historyCountBadge.classList.add('hidden');
-          }
-        }
-
-        if (batches.length === 0) {
-          historyListContainer.innerHTML = `
-            <div class="p-6 text-center text-xs text-gray-500 border border-white/5 rounded-xl bg-dark-900/50">
-              <i class="ti ti-inbox text-2xl mb-1 text-gray-600 block"></i>
-              Belum ada riwayat batch aktif dalam 1 jam terakhir.
-            </div>
-          `;
-          return;
-        }
-
-        historyListContainer.innerHTML = batches.map(b => {
-          const isCurrent = (currentBatchId === b.batch_id);
-          return `
-            <div class="p-3 rounded-xl bg-dark-900 border ${isCurrent ? 'border-brand-500/60 ring-1 ring-brand-500/30 bg-brand-500/5' : 'border-white/5 hover:border-white/20'} flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
-              <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-lg bg-dark-800 flex items-center justify-center text-gray-400 border border-white/5 shrink-0">
-                  <i class="ti ti-file-zip text-xl text-brand-400"></i>
-                </div>
-                <div class="text-left">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <span class="font-bold text-xs text-white font-mono">Batch #${b.batch_id.slice(0, 8)}</span>
-                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono">
-                      <i class="ti ti-clock"></i> Sisa ~${b.remaining_mins} menit
-                    </span>
-                    ${isCurrent ? '<span class="text-[10px] px-2 py-0.5 rounded bg-brand-500/20 text-brand-300 font-semibold border border-brand-500/30">Aktif</span>' : ''}
-                  </div>
-                  <div class="text-[11px] text-gray-400 mt-0.5 flex items-center gap-2">
-                    <span>${b.total_processed} File</span> • 
-                    <span>ZIP: ${b.zip_size}</span> • 
-                    <span>${formatTimeAgo(b.created_at)}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="selectBatch('${b.batch_id}')" class="px-2.5 py-1.5 rounded-lg bg-brand-500/15 hover:bg-brand-500/25 text-brand-300 hover:text-white border border-brand-500/30 text-xs font-medium flex items-center gap-1 transition">
-                  <i class="ti ti-eye"></i> Tampilkan
-                </button>
-                <a href="${b.zip_download_url}" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 hover:text-white border border-emerald-500/30 text-xs font-medium flex items-center gap-1 transition" title="Download Paket ZIP">
-                  <i class="ti ti-download"></i> ZIP
-                </a>
-                <button type="button" onclick="deleteHistoryBatch('${b.batch_id}', event)" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border border-rose-500/20 text-xs transition" title="Hapus Batch Ini">
-                  <i class="ti ti-trash"></i>
-                </button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      } catch (err) {
-        console.error('History load error:', err);
-      }
-    }
-
-    window.selectBatch = async function(batchId) {
-      try {
-        const resp = await fetch(`/api/batch-info/${batchId}`);
-        const data = await resp.json();
-        if (data && data.success) {
-          renderResultData(data);
-          try {
-            localStorage.setItem('nyobaai_last_result', JSON.stringify(data));
-          } catch (_) {}
-          resultBox.scrollIntoView({ behavior: 'smooth' });
-          loadHistory();
-        } else {
-          alert('Batch tidak ditemukan atau sudah kedaluwarsa.');
-          loadHistory();
-        }
-      } catch (e) {
-        alert('Gagal memuat batch: ' + e.message);
-      }
-    };
-
-    window.deleteHistoryBatch = async function(batchId, event) {
-      if (event) event.stopPropagation();
-      if (!confirm(`Hapus batch #${batchId.slice(0, 8)} dari server?`)) return;
-      try {
-        const resp = await fetch(`/api/delete-batch/${batchId}`, { method: 'POST' });
-        const res = await resp.json();
-        if (currentBatchId === batchId) {
-          resultBox.classList.add('hidden');
-          try {
-            localStorage.removeItem('nyobaai_last_result');
-          } catch (_) {}
-          currentBatchId = null;
-        }
-        loadHistory();
-      } catch (e) {
-        alert('Gagal menghapus batch: ' + e.message);
-      }
-    };
-
-    function renderResultData(data) {
-      if (!data || !data.success) return;
-      currentBatchId = data.batch_id;
-      countProcessed.textContent = data.total_processed;
-      downloadZipBtn.href = data.zip_download_url;
-      zipSizeBadge.textContent = data.zip_size;
-
-      if (currentBatchIdText) {
-        currentBatchIdText.textContent = '#' + data.batch_id.slice(0, 8);
-      }
-      if (batchExpiryCountdown) {
-        const remaining = data.remaining_mins || 60;
-        batchExpiryCountdown.textContent = `Tersimpan (Sisa ~${remaining} menit)`;
-      }
-
-      const metaBox = document.getElementById('metadataDownloadBox');
-      if (data.has_metadata) {
-        metaBox.classList.remove('hidden');
-        document.getElementById('downloadAdobeCsvBtn').href = data.adobe_csv_url;
-        document.getElementById('downloadVecteezyCsvBtn').href = data.vecteezy_csv_url;
-      } else {
-        metaBox.classList.add('hidden');
-      }
-
-      filesTableBody.innerHTML = data.files.map((item) => {
-        const isPng = item.output_name.toLowerCase().endsWith('.png');
-        return `
-        <tr class="hover:bg-white/5 transition">
-          <td class="py-2.5 px-3 max-w-xs">
-            <div class="font-mono text-white truncate flex items-center" title="${item.output_name}">
-              <i class="ti ${isPng ? 'ti-file-type-png text-sky-400' : 'ti-file-type-jpg text-amber-400'} mr-1 shrink-0"></i>
-              <span class="truncate">${item.output_name}</span>
-            </div>
-            ${item.metadata ? `
-              <div class="text-[11px] text-gray-300 mt-1 truncate" title="${item.metadata.title_adobe || ''}">
-                <span class="text-brand-400 font-medium">Judul:</span> ${item.metadata.title_adobe || '-'}
-              </div>
-              <div class="text-[10px] text-gray-400 flex items-center gap-2 mt-0.5">
-                <span><i class="ti ti-category text-indigo-400"></i> Kat ${item.metadata.category_id || 8}</span>
-                <span><i class="ti ti-tags text-emerald-400"></i> ${item.metadata.keywords_count || 0} Keywords</span>
-              </div>
-            ` : ''}
-          </td>
-          <td class="py-2.5 px-3">
-            <div class="flex flex-col gap-1 items-start">
-              <span class="px-2 py-0.5 rounded text-[10px] font-medium border ${isPng ? 'bg-sky-500/10 text-sky-400 border-sky-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'}">
-                ${isPng ? 'PNG Lossless' : 'JPG 4:4:4'}
-              </span>
-              ${item.vector ? `
-                <span class="px-2 py-0.5 rounded text-[10px] font-medium border bg-indigo-500/10 text-indigo-400 border-indigo-500/20 flex items-center gap-1">
-                  <i class="ti ti-vector"></i> EPS (${item.vector.eps_size})
-                </span>
-              ` : ''}
-            </div>
-          </td>
-          <td class="py-2.5 px-3 font-mono text-emerald-400">${item.final_res}</td>
-          <td class="py-2.5 px-3 text-gray-400">${item.file_size}</td>
-          <td class="py-2.5 px-3 text-right">
-            <div class="flex items-center justify-end gap-1.5 flex-wrap">
-              <a href="${item.download_url}" class="text-brand-400 hover:text-brand-300 font-medium inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-500/10 border border-brand-500/20 hover:bg-brand-500/20 transition" title="Download Gambar">
-                <i class="ti ti-download"></i> ${isPng ? 'PNG' : 'JPG'}
-              </a>
-              ${item.vector ? `
-                <a href="${item.vector.eps_download_url}" class="text-indigo-400 hover:text-indigo-300 font-medium inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 transition" title="Download EPS Vector">
-                  <i class="ti ti-vector"></i> EPS
-                </a>
-              ` : ''}
-            </div>
-          </td>
-        </tr>
-      `;
-      }).join('');
-
-      resultBox.classList.remove('hidden');
-      loadHistory();
-    }
-
-    deleteBatchBtn.addEventListener('click', async () => {
-      if (!currentBatchId) return;
-      if (!confirm('Hapus semua file hasil batch ini dari server sekarang?')) return;
-      try {
-        const resp = await fetch(`/api/delete-batch/${currentBatchId}`, { method: 'POST' });
-        const res = await resp.json();
-        alert('Semua file batch berhasil dihapus dari server!');
-        resultBox.classList.add('hidden');
+    $('dlZipBtn').addEventListener('click', () => {
+      if (!state.jobId) return;
+      const jid = state.jobId;
+      setTimeout(async () => {
         try {
-          localStorage.removeItem('nyobaai_last_result');
-        } catch (_) {}
-        currentBatchId = null;
-        loadHistory();
-      } catch (e) {
-        alert('Gagal menghapus batch: ' + e.message);
-      }
-    });
-
-    // Inisialisasi: Muat riwayat dan pulihkan batch aktif saat user refresh
-    async function initRestore() {
-      await loadHistory();
-
-      const urlParams = new URLSearchParams(window.location.search);
-      const urlBatchId = urlParams.get('batch');
-      if (urlBatchId) {
-        selectBatch(urlBatchId);
-        return;
-      }
-
-      let restored = false;
-      try {
-        const saved = localStorage.getItem('nyobaai_last_result');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && parsed.batch_id) {
-            const resp = await fetch(`/api/batch-info/${parsed.batch_id}`);
-            const data = await resp.json();
-            if (data && data.success) {
-              renderResultData(data);
-              restored = true;
-            } else {
-              localStorage.removeItem('nyobaai_last_result');
+          const res = await fetch(`/api/jobs/${jid}`);
+          if (res.ok) {
+            const job = await res.json();
+            if (job.result && state.jobId === jid) {
+              state.job = job;
+              renderReviewWorkspace(job);
             }
           }
-        }
-      } catch (_) {}
+          loadCapabilities();
+        } catch (err) {}
+      }, 1500);
+    });
 
-      // Jika tidak ada di localStorage tapi ada riwayat aktif dalam 1 jam terakhir, pulihkan otomatis
-      if (!restored) {
-        try {
-          const hResp = await fetch('/api/history');
-          const hData = await hResp.json();
-          if (hData && hData.batches && hData.batches.length > 0) {
-            selectBatch(hData.batches[0].batch_id);
-          }
-        } catch (_) {}
+    $('markUploadedBtn').addEventListener('click', async () => {
+      if (!state.jobId) return;
+      const label = prompt('Masukkan label batch untuk Archive (opsional):', `batch-${state.jobId}`);
+      if (label === null) return;
+      const res = await fetch(`/api/jobs/${state.jobId}/mark-uploaded`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ batch_label: label }),
+      });
+      const data = await res.json();
+      if (data.job) {
+        state.job = data.job;
+        renderReviewWorkspace(data.job);
       }
-    }
+      loadCapabilities();
+    });
 
-    initRestore();
-    // Segarkan hitungan countdown riwayat tiap 60 detik
-    setInterval(loadHistory, 60000);
+    // Archive importer modal
+    $('openArchiveImportBtn').addEventListener('click', () => $('archiveModal').classList.remove('hidden'));
+    $('closeArchiveBtn').addEventListener('click', () => $('archiveModal').classList.add('hidden'));
+    $('runArchiveImportBtn').addEventListener('click', async () => {
+      const folder_path = $('archiveFolderPath').value.trim();
+      const batch_label = $('archiveBatchLabel').value.trim();
+      const msg = $('archiveImportMsg');
+      msg.classList.remove('hidden');
+      msg.textContent = 'Scanning folder...';
+      const res = await fetch('/api/archive/import-folder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ folder_path, batch_label }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = `Error: ${data.error}`;
+        return;
+      }
+      msg.textContent = `Berhasil index ${data.imported} asset ke Archive (Total uploaded: ${data.stats.uploaded}).`;
+      loadCapabilities();
+    });
+
+    loadCapabilities();
   </script>
 </body>
 </html>
