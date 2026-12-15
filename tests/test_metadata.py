@@ -139,7 +139,7 @@ def test_offline_metadata_varies_titles_and_manual_prompt_rules(sample_small_rgb
     prompt = build_manual_chat_prompt(
         [{"filename": "road-01.jpg", "orig_filename": "01_road.jpg", "metadata": {"title_adobe": "Road Sign"}}]
     )
-    assert "22-32" in prompt
+    assert "26-34" in prompt
     assert "NEVER reuse identical style suffixes" in prompt
 
 

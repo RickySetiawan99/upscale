@@ -250,17 +250,18 @@ def generate_offline_metadata(
         rotated_tail = tail[rot:] + tail[:rot]
         keywords.extend(rotated_tail[:5])
 
-    # Top up to 25 unique descriptors using rotated general pool
+    # Top up to 29 unique descriptors using rotated general pool (close to 30 Adobe Stock sweet spot)
     keywords = list(dict.fromkeys(k.strip().lower() for k in keywords if k and k.strip()))
     general_pool = [
         "visual", "artistic", "clean", "sleek", "aesthetic", "atmospheric",
         "vibrant", "stylish", "contemporary", "studio", "lighting", "textured",
         "dynamic", "elegant", "bright", "smooth", "detail", "closeup",
+        "vivid", "polished", "creative art", "modern artwork", "editorial visual",
     ]
     rot_gen = _pick_variant_index(orig_filename, len(general_pool))
     rotated_gen = general_pool[rot_gen:] + general_pool[:rot_gen]
     for term in rotated_gen:
-        if len(keywords) >= 25:
+        if len(keywords) >= 29:
             break
         if term not in keywords:
             keywords.append(term)
